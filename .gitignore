@@ -8,3 +8,16 @@ TEST_ACCOUNTS.md
 
 # Personal viva preparation notes, never commit
 NOTES.md
+
+# Separate Set B (MediSlot) package, not part of this repository
+MediSlot-SetB.zip
+
+# Set A clean package and exam report (submitted through the form, not the repo)
+*.zip
+*.pdf
+*.docx
+~$*
+report/
+
+# Local assistant/editor metadata
+.claude/

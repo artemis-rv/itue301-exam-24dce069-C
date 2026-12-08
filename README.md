@@ -16,49 +16,132 @@ frontend/    React app    (pages, components, context, api, utils)
 docs/        Requirements and design notes
 ```
 
-## MongoDB setup
+## How to run
 
-1. Install MongoDB Community Server and make sure it is running on `mongodb://127.0.0.1:27017` (or create a free Atlas cluster and copy its connection string).
-2. In `backend/`, copy `.env.example` to `.env` and fill in the values:
+Follow the steps in order. The commands are the same on Windows, macOS and Linux unless two versions are shown.
 
-   | Variable | Meaning |
-   | :--- | :--- |
-   | `PORT` | API port (5000) |
-   | `MONGO_URI` | MongoDB connection string, e.g. `mongodb://127.0.0.1:27017/swiftparcel` |
-   | `JWT_SECRET` | Long random string used to sign tokens |
-   | `CLIENT_ORIGIN` | Frontend address allowed by CORS (`http://localhost:5173`) |
-   | `AGENT_EMAIL`, `AGENT_PASSWORD` | Used only by the seed script to create the agent account |
+### 1. What you need installed
 
-3. Seed the database (3 hubs, one of them not operational, plus the agent account):
+| Tool | Version | Check with |
+| :--- | :--- | :--- |
+| Node.js | 20.19 or newer (22 LTS recommended) | `node -v` |
+| npm | comes with Node.js | `npm -v` |
+| MongoDB Community Server | 6 or newer, running locally | see step 2 |
+| Git | any | `git --version` |
 
-   ```
-   cd backend
-   npm install
-   npm run seed
-   ```
+### 2. Start MongoDB
 
-The register endpoint always creates a `customer`. The agent account is created by the seed script, which writes `role: 'agent'` directly to MongoDB.
+The app expects MongoDB at `mongodb://127.0.0.1:27017`.
 
-## Run the backend
+- **Windows:** the installer registers a service called "MongoDB" that starts automatically. If it is stopped, open Services and start it, or run `net start MongoDB` in an administrator terminal.
+- **macOS (Homebrew):** `brew services start mongodb-community`
+- **Linux:** `sudo systemctl start mongod`
+
+You do not create the database or any collections by hand. The `swiftparcel` database is created automatically in step 4.
+
+Using MongoDB Atlas instead: create a free cluster, allow your IP address, and paste its connection string as `MONGO_URI` in step 3 (end it with `/swiftparcel`).
+
+### 3. Get the code and configure the backend
 
 ```
-cd backend
+git clone https://github.com/artemis-rv/itue301-exam-24dce069-C-batch.git
+cd itue301-exam-24dce069-C-batch/backend
 npm install
-npm start          # same as: node server.js
 ```
 
-The API runs at `http://localhost:5000/api/v1`.
+Create the backend `.env` file from the example:
 
-## Run the frontend
+```
+copy .env.example .env        (Windows)
+cp .env.example .env          (macOS / Linux)
+```
+
+Open `backend/.env` in an editor and set two values. Leave the others as they are.
+
+| Variable | What to put |
+| :--- | :--- |
+| `JWT_SECRET` | Any long random string. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `AGENT_PASSWORD` | The password you want for the agent login |
+| `PORT` | Leave as `5000` |
+| `MONGO_URI` | Leave as `mongodb://127.0.0.1:27017/swiftparcel` (or your Atlas string) |
+| `CLIENT_ORIGIN` | Leave as `http://localhost:5173` |
+| `AGENT_EMAIL` | Leave as `agent@swiftparcel.test` (this is the agent's login email) |
+
+### 4. Seed the database (run once)
+
+Still inside `backend/`:
+
+```
+npm run seed
+```
+
+Expected output:
+
+```
+MongoDB connected
+Seeded 3 hubs
+Agent account ready: agent@swiftparcel.test
+```
+
+This creates 3 hubs (one of them not operational) and the agent account. It is safe to run again; it updates the same records.
+
+### 5. Start the backend
+
+Still inside `backend/`:
+
+```
+npm start
+```
+
+Expected output:
+
+```
+MongoDB connected
+SwiftParcel API running on http://localhost:5000
+```
+
+Leave this terminal open. To check the API, open `http://localhost:5000/api/v1/hubs` in a browser; it shows the 3 hubs as JSON.
+
+### 6. Start the frontend
+
+Open a **second terminal** in the project folder:
 
 ```
 cd frontend
 npm install
-copy .env.example .env      # sets VITE_API_URL=http://localhost:5000/api/v1
+```
+
+```
+copy .env.example .env        (Windows)
+cp .env.example .env          (macOS / Linux)
+```
+
+```
 npm run dev
 ```
 
-Open `http://localhost:5173`. Create a customer account on the login page, or log in with the agent account from your `.env`.
+The frontend `.env` needs no editing; it already points to `http://localhost:5000/api/v1`. Open **http://localhost:5173** in a browser.
+
+### 7. Try it
+
+1. **Customer:** click "Create an account", register with any email and a password of at least 8 characters, then log in. Book a parcel on **Book Parcel** and see it on **My Parcels**.
+2. **Agent:** log out, then log in with `agent@swiftparcel.test` and the `AGENT_PASSWORD` you set in step 3. The **Agent Panel** lists every parcel with a button to move it to the next status, and the hubs with an open/close button.
+
+The register endpoint always creates a `customer`. Only the seed script can create the agent, because it writes `role: 'agent'` directly to MongoDB.
+
+### If something goes wrong
+
+| What you see | Cause and fix |
+| :--- | :--- |
+| `MONGO_URI and JWT_SECRET must be set in .env` | `backend/.env` is missing. Do the copy command in step 3. |
+| `Could not connect to MongoDB` or `ECONNREFUSED 127.0.0.1:27017` | MongoDB is not running. Do step 2. |
+| `Could not start the API on port 5000: listen EADDRINUSE` | Another program uses port 5000. Change `PORT` in `backend/.env` to, say, `5001`, change the port in `frontend/.env` to match, and restart both. |
+| Vite says "Port 5173 is in use" and picks 5174 | Either close the other program, or set `CLIENT_ORIGIN=http://localhost:5174` in `backend/.env` and restart the backend. Otherwise the browser blocks the requests (CORS). |
+| The origin hub list on Book Parcel is empty | The seed was not run. Do step 4. |
+| Agent login says "Invalid email or password" | `AGENT_PASSWORD` was changed after seeding. Run `npm run seed` again. |
+| Login page shows a network error | The backend is not running, or `frontend/.env` is missing. Do steps 5 and 6. Restart `npm run dev` after creating or editing `frontend/.env`. |
+| You are logged out after an hour | Expected. The token lasts 1 hour; log in again. |
+| `npm install` fails with an "Unsupported engine" warning or a syntax error | Node.js is too old. Install version 20.19 or newer. |
 
 **Roles and screens.** A customer gets Book Parcel and My Parcels. An agent gets the Agent Panel, which lists every parcel with a button to move it to its next status, and the hubs with an open/close button. The admin role uses the same Agent Panel. Opening a page that belongs to another role redirects you to your own (a customer opening `/agent` lands on `/my-parcels`).
 

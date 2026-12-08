@@ -15,6 +15,7 @@ MediSlot-SetB.zip
 # Set A clean package and exam report (submitted through the form, not the repo)
 *.zip
 *.pdf
+!24DCE069_SetA_AWDF.pdf
 *.docx
 ~$*
 report/

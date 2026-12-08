@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.local
+
+# Local test logins, never commit
+TEST_ACCOUNTS.md
+
+# Personal viva preparation notes, never commit
+NOTES.md

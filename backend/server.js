@@ -15,7 +15,14 @@ if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
 
 connectDB()
   .then(() => {
-    app.listen(PORT, () => console.log(`SwiftParcel API running on http://localhost:${PORT}`));
+    // Express 5 passes a listen error (for example: port already in use) to this callback
+    app.listen(PORT, (err) => {
+      if (err) {
+        console.error(`Could not start the API on port ${PORT}: ${err.message}`);
+        process.exit(1);
+      }
+      console.log(`SwiftParcel API running on http://localhost:${PORT}`);
+    });
   })
   .catch((err) => {
     console.error('Could not connect to MongoDB:', err.message);
